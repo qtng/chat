@@ -1,2 +1,3 @@
 # chat
-Test page for the Nôm language model (runs in the browser)
+
+Test page of the Nôm language model; it runs in the browser. `docs/index.html` (GitHub Pages from `docs/`).

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nôm chat</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+@font-face { font-family: nom; src: url(https://cdn.qatt.org/fonts/nom-ink-composed-even.ttf); }
+body { max-width: 720px; }
+rb, .nom { font-family: nom, serif; font-size: 1.5em; }
+rt { font-size: .6em; }
+.msg { line-height: 2.4; white-space: pre-wrap; }
+.me { background: var(--bs-secondary-bg); }
+</style>
+</head>
+<body class="container py-3">
+<h1 class="h4">Nôm chat <small class="text-secondary">test</small></h1>
+<div class="input-group mb-2">
+  <input id="url" class="form-control" placeholder="Model folder URL" autocomplete="off">
+  <button id="load" class="btn btn-primary">Load</button>
+</div>
+<p id="status" class="small text-secondary">The model is downloaded once (about 1 GB) and kept by the browser.</p>
+<div id="log"></div>
+<form id="form">
+  <textarea id="q" class="form-control mb-2" rows="2" placeholder="Xin chào!"></textarea>
+  <div class="d-flex gap-2 align-items-center">
+    <button id="send" class="btn btn-primary" disabled>Send</button>
+    <select id="mode" class="form-select w-auto">
+      <option value="chat">Chat</option>
+      <option value="write">Quốc Ngữ → Nôm</option>
+      <option value="read">Nôm → Quốc Ngữ</option>
+    </select>
+    <span class="small text-secondary">Every message stands alone.</span>
+  </div>
+</form>
+<script type="module">
+import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+const $ = id => document.getElementById(id);
+// The address of the model is not written here: typed in (or #m=<url>) and remembered in this browser.
+const hash = new URLSearchParams(location.hash.slice(1)).get('m');
+try { $('url').value = hash || localStorage.getItem('nom-model') || ''; } catch (e) { $('url').value = hash || ''; }
+if (hash) history.replaceState(null, '', location.pathname);
+const SYSTEM = 'Trả lời bằng tiếng Việt, viết các từ đã học bằng chữ Nôm.';
+const PREFIX = { write: 'Chép lại câu sau bằng chữ Nôm:\n', read: 'Đọc câu sau sang chữ Quốc ngữ:\n' };
+let tok, model;
+
+// {reading:character} -> the character with its reading above
+function show(el, text) {
+  el.textContent = '';
+  text.split(/(\{[^{}:]+:[^{}]+\})/).forEach(part => {
+    const m = part.match(/^\{([^{}:]+):([^{}]+)\}$/);
+    if (!m) { el.append(part); return; }
+    const r = document.createElement('ruby'), b = document.createElement('rb'), t = document.createElement('rt');
+    b.textContent = m[2]; t.textContent = m[1]; r.append(b, t); el.append(r);
+  });
+}
+function bubble(cls) { const d = document.createElement('div'); d.className = 'msg border rounded p-2 mb-2 ' + cls; $('log').append(d); return d; }
+
+$('load').onclick = async () => {
+  const url = $('url').value.trim().replace(/\/+$/, '');
+  if (!url) return;
+  $('load').disabled = true;
+  try {
+    const u = new URL(url), parts = u.pathname.split('/'), name = parts.pop();
+    env.allowLocalModels = false;
+    env.remoteHost = u.origin + '/';
+    env.remotePathTemplate = parts.join('/').replace(/^\//, '') + '/{model}/';
+    const gpu = navigator.gpu && await navigator.gpu.requestAdapter();
+    const progress_callback = p => { if (p.status === 'progress' && p.total > 1e6) $('status').textContent = `Loading ${p.file}: ${Math.round(p.progress)} %`; };
+    tok = await AutoTokenizer.from_pretrained(name, { progress_callback });
+    model = await AutoModelForCausalLM.from_pretrained(name, { dtype: 'q4', device: gpu ? 'webgpu' : 'wasm', progress_callback });
+    $('status').textContent = gpu ? 'Ready (WebGPU).' : 'Ready (no WebGPU: slow).';
+    $('send').disabled = false;
+    try { localStorage.setItem('nom-model', url); } catch (e) {}
+  } catch (e) {
+    $('status').textContent = 'Could not load the model: ' + e.message;
+    $('load').disabled = false;
+  }
+};
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(), mode = $('mode').value;
+  if (!q || !model) return;
+  $('send').disabled = true; $('q').value = '';
+  show(bubble('me'), q);
+  const out = bubble(''); let text = '';
+  try {
+    const messages = mode === 'chat' ? [{ role: 'user', content: q }] : [{ role: 'system', content: SYSTEM }, { role: 'user', content: PREFIX[mode] + q }];
+    const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, enable_thinking: false, return_dict: true });
+    const streamer = new TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { text += s; show(out, text); } });
+    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, repetition_penalty: 1.1, streamer });
+  } catch (err) { out.textContent = 'Error: ' + err.message; }
+  $('send').disabled = false;
+};
+$('q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); } };
+</script>
+</body>
+</html>
