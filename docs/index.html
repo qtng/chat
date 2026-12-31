@@ -34,6 +34,7 @@ rt { font-size: .6em; }
       <option value="write">Quốc Ngữ → Nôm</option>
       <option value="read">Nôm → Quốc Ngữ</option>
     </select>
+    <label class="form-check mb-0"><input id="mine" type="checkbox" class="form-check-input"> <span class="form-check-label small">My message in Nôm too</span></label>
     <span class="small text-secondary">Every message stands alone.</span>
   </div>
 </form>
@@ -47,6 +48,19 @@ if (hash) history.replaceState(null, '', location.pathname);
 const SYSTEM = 'Trả lời bằng tiếng Việt, viết các từ đã học bằng chữ Nôm.';
 const PREFIX = { write: 'Chép lại câu sau bằng chữ Nôm:\n', read: 'Đọc câu sau sang chữ Quốc ngữ:\n' };
 let tok, model;
+try { $('mine').checked = localStorage.getItem('nom-mine') === '1'; } catch (e) {}
+$('mine').onchange = () => { try { localStorage.setItem('nom-mine', $('mine').checked ? '1' : '0'); } catch (e) {} };
+
+// one answer of the model, shown in el while it is written
+async function run(messages, el, chat) {
+  let text = '';
+  const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, enable_thinking: false, return_dict: true });
+  const streamer = new TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { text += s; show(el, text); } });
+  // the base model sometimes starts to think aloud in English: in chat no answer may start with these words
+  const noThink = chat ? ['Okay', 'Alright', 'Hmm', 'So', 'First', 'Let', 'We', 'The', 'Wait'].map(w => tok.encode(w, { add_special_tokens: false })[0]) : null;
+  await model.generate({ ...inputs, max_new_tokens: chat ? 200 : 400, do_sample: false, no_repeat_ngram_size: chat ? 8 : 0, begin_suppress_tokens: noThink, streamer });
+}
+const task = (mode, q) => [{ role: 'system', content: SYSTEM }, { role: 'user', content: PREFIX[mode] + q }];
 
 // {reading:character} -> the character with its reading above
 function show(el, text) {
@@ -87,15 +101,11 @@ $('form').onsubmit = async e => {
   const q = $('q').value.trim(), mode = $('mode').value;
   if (!q || !model) return;
   $('send').disabled = true; $('q').value = '';
-  show(bubble('me'), q);
-  const out = bubble(''); let text = '';
+  const me = bubble('me'); show(me, q);
+  const out = bubble('');
   try {
-    const messages = mode === 'chat' ? [{ role: 'user', content: q }] : [{ role: 'system', content: SYSTEM }, { role: 'user', content: PREFIX[mode] + q }];
-    const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, enable_thinking: false, return_dict: true });
-    // the base model sometimes starts to think aloud in English: in chat no answer may start with these words
-    const noThink = mode === 'chat' ? ['Okay', 'Alright', 'Hmm', 'So', 'First', 'Let', 'We', 'The', 'Wait'].map(w => tok.encode(w, { add_special_tokens: false })[0]) : null;
-    const streamer = new TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { text += s; show(out, text); } });
-    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, no_repeat_ngram_size: mode === 'chat' ? 8 : 0, begin_suppress_tokens: noThink, streamer });
+    if (mode === 'chat' && $('mine').checked) await run(task('write', q), me, false);   // the model itself still gets q as typed
+    await run(mode === 'chat' ? [{ role: 'user', content: q }] : task(mode, q), out, mode === 'chat');
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   $('send').disabled = false;
 };
