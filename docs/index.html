@@ -93,7 +93,7 @@ $('form').onsubmit = async e => {
     const messages = mode === 'chat' ? [{ role: 'user', content: q }] : [{ role: 'system', content: SYSTEM }, { role: 'user', content: PREFIX[mode] + q }];
     const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, enable_thinking: false, return_dict: true });
     const streamer = new TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { text += s; show(out, text); } });
-    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, repetition_penalty: mode === 'chat' ? 1.1 : 1, streamer });
+    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, no_repeat_ngram_size: mode === 'chat' ? 8 : 0, streamer });
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   $('send').disabled = false;
 };
