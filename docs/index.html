@@ -23,7 +23,7 @@ rt { font-size: .6em; }
   <input id="url" class="form-control" placeholder="Model folder URL" autocomplete="off">
   <button id="load" class="btn btn-primary">Load</button>
 </div>
-<p id="status" class="small text-secondary">The model is downloaded once (about 1 GB) and kept by the browser.</p>
+<p id="status" class="small text-secondary">The model is downloaded once (about 1.1 GB) and kept by the browser.</p>
 <div id="log"></div>
 <form id="form">
   <textarea id="q" class="form-control mb-2" rows="2" placeholder="Xin chào!"></textarea>
@@ -38,7 +38,7 @@ rt { font-size: .6em; }
   </div>
 </form>
 <script type="module">
-import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4';
 const $ = id => document.getElementById(id);
 // The address of the model is not written here: typed in (or #m=<url>) and remembered in this browser.
 const hash = new URLSearchParams(location.hash.slice(1)).get('m');
@@ -93,7 +93,7 @@ $('form').onsubmit = async e => {
     const messages = mode === 'chat' ? [{ role: 'user', content: q }] : [{ role: 'system', content: SYSTEM }, { role: 'user', content: PREFIX[mode] + q }];
     const inputs = tok.apply_chat_template(messages, { add_generation_prompt: true, enable_thinking: false, return_dict: true });
     const streamer = new TextStreamer(tok, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { text += s; show(out, text); } });
-    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, repetition_penalty: 1.1, streamer });
+    await model.generate({ ...inputs, max_new_tokens: 200, do_sample: false, repetition_penalty: mode === 'chat' ? 1.1 : 1, streamer });
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   $('send').disabled = false;
 };
