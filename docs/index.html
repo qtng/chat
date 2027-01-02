@@ -60,6 +60,7 @@ main { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem
 ruby { ruby-align: center; margin-inline: .06em; }
 rt.pa { font: 1.2rem/1.1 "PA Pen", sans-serif; color: var(--ink); opacity: .75; }
 .ruby-none rt { display: none; }
+.prov rb { text-decoration: underline dotted 1.5px; text-underline-offset: .22em; text-decoration-color: currentColor; opacity: .75; }   /* a provisional character: {reading:character*} */
 .ids svg { width: 1em; height: 1em; vertical-align: -.12em; }
 .ruby-none .msg.nom { line-height: 2; }
 rb { font: 1.6em/1 var(--nom); }
@@ -265,7 +266,8 @@ function show(el, text) {
     const m = part.match(/^\{([^{}:]+):([^{}]+)\}$/);
     if (!m) { characters(el, part); return; }
     const r = document.createElement('ruby'), b = document.createElement('rb'), t = document.createElement('rt');
-    characters(b, m[2]); t.dataset.qn = m[1]; reading(t); r.append(b, t); el.append(r); nom = true;
+    if (m[2].endsWith('*')) { r.className = 'prov'; r.title = 'Chữ viết tạm, chưa có bằng chứng'; }
+    characters(b, m[2].replace(/\*$/, '')); t.dataset.qn = m[1]; reading(t); r.append(b, t); el.append(r); nom = true;
   });
   el.classList.toggle('nom', nom);
 }
