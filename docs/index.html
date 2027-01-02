@@ -234,13 +234,13 @@ setRuby(store.get('nom-ruby'));
 // first needed; the sequence stays as text until the drawing is there, and when it is broken or has unknown parts
 const drawn = {};   // sequence -> SVG, '' while it is asked for or when it cannot be drawn
 let drawer = null;
-function draw(ids) {
+function draw(ids, tries = 3) {
   drawn[ids] = '';
-  (drawer ||= script('ids-render.js')).then(() => IdsRender.draw(ids, { size: '1em' })).then(r => {
+  (drawer ||= script('ids-render.js').catch(e => { drawer = null; throw e; })).then(() => IdsRender.draw(ids, { size: '1em' })).then(r => {
     if (!r.svg || r.missing) return;
     drawn[ids] = r.svg;
     keepDown(() => document.querySelectorAll('.ids').forEach(x => { if (x.dataset.ids === ids) x.innerHTML = r.svg; }));
-  }).catch(() => {});
+  }).catch(() => { if (tries > 1) setTimeout(draw, 3000, ids, tries - 1); });
 }
 function characters(el, text) {   // the text into el, every whole sequence in a span of its own
   const c = [...text]; let plain = '';
