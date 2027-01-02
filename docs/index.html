@@ -58,6 +58,9 @@ main { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem
 .me { align-self: flex-end; max-width: 85%; padding: .5rem .9rem; background: var(--leaf); border-radius: 4px; }
 .it { padding-left: .9rem; border-left: 2px solid var(--seal); }
 ruby { ruby-align: center; margin-inline: .06em; }
+rt.pa { font: 1.2rem/1.1 "PA Pen", sans-serif; color: var(--ink); opacity: .75; }
+.ruby-none rt { display: none; }
+.ruby-none .msg.nom { line-height: 2; }
 rb { font: 1.6em/1 var(--nom); }
 rt { padding-inline: .2em; font: .62rem/1.1 var(--text); color: var(--faint); letter-spacing: 0; }
 .wait::after { content: ""; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--ink); animation: ink 1.3s ease-in-out infinite; }
@@ -65,7 +68,7 @@ rt { padding-inline: .2em; font: .62rem/1.1 var(--text); color: var(--faint); le
 .bad { color: var(--seal); }
 
 form { padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-fieldset { display: flex; gap: 1.25rem; border: 0; margin: 0; padding: 0 .25rem .35rem; }
+fieldset { display: flex; flex-wrap: wrap; column-gap: 1.25rem; border: 0; margin: 0; padding: 0 .25rem .35rem; }
 fieldset label { position: relative; display: flex; align-items: center; min-height: 2.5rem; color: var(--faint); cursor: pointer; }
 fieldset input { position: absolute; opacity: 0; }
 fieldset label:has(:checked) { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--seal); }
@@ -123,9 +126,16 @@ dialog button { min-height: 2.9rem; background: var(--seal); color: var(--on-sea
 </form>
 <dialog id="set" aria-label="Cài đặt">
   <form method="dialog">
+    <div>Âm đọc
+      <fieldset aria-label="Âm đọc">
+        <label><input type="radio" name="ruby" value="qn">Quốc Ngữ</label>
+        <label><input type="radio" name="ruby" value="pa">PA</label>
+        <label><input type="radio" name="ruby" value="none">Ẩn</label>
+      </fieldset>
+    </div>
+    <label class="check"><input id="mine" type="checkbox">Hiện tin nhắn của tôi bằng chữ Nôm</label>
     <label>Máy chủ<input id="url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label>
     <label>Chữ mới<textarea id="words" rows="4" placeholder="nghe (nghe nhạc) = 𦖑"></textarea></label>
-    <label class="check"><input id="mine" type="checkbox">Hiện tin nhắn của tôi bằng chữ Nôm</label>
     <button>Xong</button>
   </form>
 </dialog>
@@ -194,6 +204,31 @@ const words = () => $('words').value.split('\n').map(l => l.trim()).filter(Boole
 const task = (mode, q) => [{ role: 'system', content: SYSTEM + (words() ? '\n' + WORDS + words() : '') }, { role: 'user', content: PREFIX[mode] + q }];
 const talk = q => [...(words() ? [{ role: 'system', content: WORDS + words() }] : []), { role: 'user', content: q }];
 
+// the readings above the characters: Quốc Ngữ, PA or none; the scripts and the font of PA are loaded when first wanted
+const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/chunom/js/' + f; s.onload = ok; s.onerror = no; document.head.append(s); });
+let pa = null, paReady = null;
+function loadPA() {
+  return paReady ||= (async () => {
+    for (const f of ['fonts.js', 'parser.js', 'pa-text.js']) await script(f);
+    const [P, T] = [(0, eval)('VietnameseParser'), (0, eval)('PaText')], parser = new P('qatt');
+    pa = w => T.word(w, parser, { stacked: true, ngang: false });
+  })().catch(() => { paReady = null; });
+}
+function reading(t) {   // t.dataset.qn: the reading in Quốc Ngữ
+  const p = ruby === 'pa' && pa ? pa(t.dataset.qn) : null;
+  t.textContent = p || t.dataset.qn; t.classList.toggle('pa', !!p);
+}
+let ruby = '';
+async function setRuby(kind) {
+  ruby = ['pa', 'none'].includes(kind) ? kind : 'qn'; store.set('nom-ruby', ruby);
+  document.querySelector(`[name=ruby][value=${ruby}]`).checked = true;
+  if (ruby === 'pa') await loadPA();
+  document.body.classList.toggle('ruby-none', ruby === 'none');
+  document.querySelectorAll('rt').forEach(reading);
+}
+document.querySelectorAll('[name=ruby]').forEach(r => { r.onchange = () => setRuby(r.value); });
+setRuby(store.get('nom-ruby'));
+
 // {reading:character} -> the character with its reading above; a pair that is still being written is held back
 function show(el, text) {
   el.textContent = '';
@@ -202,7 +237,7 @@ function show(el, text) {
     const m = part.match(/^\{([^{}:]+):([^{}]+)\}$/);
     if (!m) { el.append(part); return; }
     const r = document.createElement('ruby'), b = document.createElement('rb'), t = document.createElement('rt');
-    b.textContent = m[2]; t.textContent = m[1]; r.append(b, t); el.append(r); nom = true;
+    b.textContent = m[2]; t.dataset.qn = m[1]; reading(t); r.append(b, t); el.append(r); nom = true;
   });
   el.classList.toggle('nom', nom);
 }
