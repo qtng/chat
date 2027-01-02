@@ -60,6 +60,7 @@ main { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem
 ruby { ruby-align: center; margin-inline: .06em; }
 rt.pa { font: 1.2rem/1.1 "PA Pen", sans-serif; color: var(--ink); opacity: .75; }
 .ruby-none rt { display: none; }
+.ids svg { width: 1em; height: 1em; vertical-align: -.12em; }
 .ruby-none .msg.nom { line-height: 2; }
 rb { font: 1.6em/1 var(--nom); }
 rt { padding-inline: .2em; font: .62rem/1.1 var(--text); color: var(--faint); letter-spacing: 0; }
@@ -229,15 +230,42 @@ async function setRuby(kind) {
 document.querySelectorAll('[name=ruby]').forEach(r => { r.onchange = () => setRuby(r.value); });
 setRuby(store.get('nom-ruby'));
 
+// characters without a code point are written as a sequence of their parts (⿰氵工): drawn as one character by /chunom/js/ids-render.js, loaded when
+// first needed; the sequence stays as text until the drawing is there, and when it is broken or has unknown parts
+const drawn = {};   // sequence -> SVG, '' while it is asked for or when it cannot be drawn
+let drawer = null;
+function draw(ids) {
+  drawn[ids] = '';
+  (drawer ||= script('ids-render.js')).then(() => IdsRender.draw(ids, { size: '1em' })).then(r => {
+    if (!r.svg || r.missing) return;
+    drawn[ids] = r.svg;
+    keepDown(() => document.querySelectorAll('.ids').forEach(x => { if (x.dataset.ids === ids) x.innerHTML = r.svg; }));
+  }).catch(() => {});
+}
+function characters(el, text) {   // the text into el, every whole sequence in a span of its own
+  const c = [...text]; let plain = '';
+  for (let i = 0; i < c.length; i++) {
+    let j = i, open = 1;
+    while (open && j < c.length) { if (/[⿰-⿽㇯]/.test(c[j])) open += /[⿲⿳]/.test(c[j]) ? 2 : 1; else if (!/[⿾⿿]/.test(c[j])) open--; j++; }
+    if (open || j === i + 1) { plain += c[i]; continue; }
+    const s = document.createElement('span'), ids = c.slice(i, j).join('');
+    s.className = 'ids'; s.dataset.ids = ids;
+    if (!(ids in drawn)) draw(ids);
+    if (drawn[ids]) s.innerHTML = drawn[ids]; else s.textContent = ids;
+    el.append(plain, s); plain = ''; i = j - 1;
+  }
+  el.append(plain);
+}
+
 // {reading:character} -> the character with its reading above; a pair that is still being written is held back
 function show(el, text) {
   el.textContent = '';
   let nom = false;
   text.replace(/\{[^{}]*$/, '').split(/(\{[^{}:]+:[^{}]+\})/).forEach(part => {
     const m = part.match(/^\{([^{}:]+):([^{}]+)\}$/);
-    if (!m) { el.append(part); return; }
+    if (!m) { characters(el, part); return; }
     const r = document.createElement('ruby'), b = document.createElement('rb'), t = document.createElement('rt');
-    b.textContent = m[2]; t.dataset.qn = m[1]; reading(t); r.append(b, t); el.append(r); nom = true;
+    characters(b, m[2]); t.dataset.qn = m[1]; reading(t); r.append(b, t); el.append(r); nom = true;
   });
   el.classList.toggle('nom', nom);
 }
@@ -261,10 +289,10 @@ $('form').onsubmit = async e => {
     if (mode === 'chat' && $('mine').checked) { await run(task('write', q), me, false, busy.signal); }   // the model itself still gets q as typed
     await run(mode === 'chat' ? talk(q) : task(mode, q), out, mode === 'chat', busy.signal);
   } catch (err) {
-    if (!me.textContent) show(me, q);
+    if (!me.hasChildNodes()) show(me, q);
     if (err.name !== 'AbortError') { const b = bubble('bad'); b.textContent = err instanceof TypeError ? 'Mất kết nối.' : err.message; log.scrollTop = log.scrollHeight; }
   }
-  me.classList.remove('wait'); out.classList.remove('wait'); if (!out.textContent) out.remove();
+  me.classList.remove('wait'); out.classList.remove('wait'); if (!out.hasChildNodes()) out.remove();
   busy = null; document.body.classList.remove('busy'); $('send').setAttribute('aria-label', 'Gửi');
 };
 function grow() { const q = $('q'); q.style.height = ''; if (q.value) q.style.height = Math.min(q.scrollHeight + 2, 144) + 'px'; }
