@@ -2,69 +2,178 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<title>Nôm chat</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<meta name="theme-color" content="#f1ead9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17110e" media="(prefers-color-scheme: dark)">
+<title>𡦂喃</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='%23b3261a'/%3E%3Cpath d='M9 9h14v14H9zM16 9v14M9 16h14' fill='none' stroke='%23f7efe0' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <script src="https://qatt.org/cdn/v1/webfonts.js?family=khaiphong"></script>
 <style>
-body { max-width: 720px; }
-rt, textarea, .msg { font-family: "KhaiPhong", serif; }
-rt { font-family: var(--bs-body-font-family); }
-rb, .nom { font-family: "KhaiPhong", serif; font-size: 1.5em; }
-rt { font-size: .6em; }
-.msg { line-height: 2.4; white-space: pre-wrap; }
-.me { background: var(--bs-secondary-bg); }
+/* A page of a woodblock book: paper, ink, a frame of a thick and a thin line, one red of the seal. At night: lacquer and gold. */
+:root {
+  color-scheme: light dark;
+  --paper: #f1ead9; --leaf: #e5dbc4; --ink: #211b17; --faint: #75685a; --line: #c9bb9f; --seal: #b3261a; --on-seal: #f9f1e2; --frame: #211b17;
+  --text: "Source Serif 4", "Noto Serif", Georgia, serif; --nom: "KhaiPhong", "Kaiti SC", "KaiTi", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #17110e; --leaf: #2a1d17; --ink: #eee2cc; --faint: #a8957d; --line: #4a382c; --seal: #c2382a; --on-seal: #fbeed8; --frame: #b8924f; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; height: 100dvh; max-width: 44rem; margin: 0 auto; overflow: hidden;
+  background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 var(--text); -webkit-text-size-adjust: 100%;
+}
+html { background: var(--paper); }
+button, textarea, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+
+header {
+  display: flex; align-items: center; gap: .6rem; padding: calc(.5rem + env(safe-area-inset-top)) 1rem .5rem; position: relative;
+  border-bottom: 3px solid var(--frame); margin-bottom: 6px;
+}
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: var(--frame); }
+.seal {
+  display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; color: var(--on-seal); background: var(--seal);
+  border-radius: 5px 3px 6px 4px; box-shadow: inset 0 0 0 2px var(--seal), inset 0 0 0 3px var(--on-seal); font: 1.25rem/1 var(--nom);
+}
+h1 { margin: 0; font: 400 1.6rem/1 var(--nom); letter-spacing: .08em; }
+#state { margin-left: auto; font-size: .875rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+.icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.6rem; }
+.icon svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+main { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; }
+#start { margin: auto; display: flex; align-items: center; gap: 1.75rem; }
+#start .big { writing-mode: vertical-rl; font: 400 clamp(4rem, 21vw, 6.5rem)/1.1 var(--nom); padding-right: 1.4rem; border-right: 1px solid var(--line); }
+#start div { display: flex; flex-direction: column; align-items: flex-start; }
+#start button { text-align: left; min-height: 2.75rem; line-height: 1.35; border-bottom: 1px solid var(--line); width: 100%; }
+#start button:last-child { border: 0; }
+
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.msg.nom { line-height: 2.5; }
+.me { align-self: flex-end; max-width: 85%; padding: .5rem .9rem; background: var(--leaf); border-radius: 4px; }
+.it { padding-left: .9rem; border-left: 2px solid var(--seal); }
+ruby { ruby-align: center; margin-inline: .06em; }
+rb { font: 1.6em/1 var(--nom); }
+rt { padding-inline: .2em; font: .62rem/1.1 var(--text); color: var(--faint); letter-spacing: 0; }
+.wait::after { content: ""; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--ink); animation: ink 1.3s ease-in-out infinite; }
+@keyframes ink { 0%, 100% { transform: scale(.45); opacity: .35; } 50% { transform: scale(1); opacity: .9; } }
+.bad { color: var(--seal); }
+
+form { padding: .5rem .75rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+fieldset { display: flex; gap: 1.25rem; border: 0; margin: 0; padding: 0 .25rem .35rem; }
+fieldset label { position: relative; display: flex; align-items: center; min-height: 2.5rem; color: var(--faint); cursor: pointer; }
+fieldset input { position: absolute; opacity: 0; }
+fieldset label:has(:checked) { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--seal); }
+fieldset label:has(:focus-visible) { outline: 2px solid var(--seal); outline-offset: 2px; }
+.row { display: flex; align-items: flex-end; gap: .6rem; }
+textarea, input[type=url] { width: 100%; border: 1px solid var(--line); border-radius: 4px; background: transparent; padding: .6rem .75rem; font-family: var(--text), var(--nom); font-size: 1.0625rem; line-height: 1.5; }
+textarea:focus, input[type=url]:focus { outline: 0; border-color: var(--ink); }
+::placeholder { color: var(--faint); opacity: 1; }
+#q { resize: none; max-height: 9rem; height: 2.9rem; }
+#send { width: 2.9rem; height: 2.9rem; }
+#send svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#send:active { transform: scale(.94); }
+#send .stop, .busy #send .go { display: none; }
+.busy #send .stop { display: block; fill: currentColor; stroke: none; }
+
+dialog { width: 100%; max-width: 44rem; margin: auto auto 0; padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); border: 0; border-top: 3px double var(--frame); background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgb(15 10 8 / .5); }
+dialog[open] { animation: up .22s ease-out; }
+@keyframes up { from { transform: translateY(2rem); opacity: 0; } }
+dialog form { border: 0; padding: 0; display: grid; gap: 1rem; }
+dialog label { display: grid; gap: .3rem; }
+dialog .check { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; }
+dialog .check input { width: 1.3rem; height: 1.3rem; accent-color: var(--seal); margin: 0; }
+dialog button { min-height: 2.9rem; background: var(--seal); color: var(--on-seal); border-radius: 4px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { *, ::after { animation: none !important; } }
 </style>
 </head>
-<body class="container py-3">
-<h1 class="h4">Nôm chat <small class="text-secondary">test</small></h1>
-<div class="input-group mb-2">
-  <input id="url" class="form-control" placeholder="Address of the server" autocomplete="off">
-  <button id="load" class="btn btn-primary">Connect</button>
-</div>
-<p id="status" class="small text-secondary">The model runs on a server. After a pause it needs a few minutes to wake up.</p>
-<div id="log"></div>
+<body>
+<header>
+  <span class="seal" aria-hidden="true">喃</span>
+  <h1 aria-label="Chữ Nôm">𡦂喃</h1>
+  <span id="state" role="status"></span>
+  <button id="open" class="icon" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+</header>
+<main id="log">
+  <section id="start">
+    <span class="big" role="img" aria-label="Xin chào">吀嘲</span>
+    <div>
+      <button type="button">Hôm nay tôi buồn quá.</button>
+      <button type="button">Chữ Nôm là gì?</button>
+      <button type="button">Tối nay ăn gì nhỉ?</button>
+    </div>
+  </section>
+</main>
 <form id="form">
-  <textarea id="q" class="form-control mb-2" rows="2" placeholder="Xin chào!"></textarea>
-  <details class="mb-2">
-    <summary class="small">Words for the model</summary>
-    <textarea id="words" class="form-control mt-1" rows="3" placeholder="nghe (nghe nhạc) = 𦖑"></textarea>
-    <div class="small text-secondary">One word per line: reading (example words) = character. Used with every message.</div>
-  </details>
-  <div class="d-flex flex-wrap gap-2 align-items-center">
-    <button id="send" class="btn btn-primary" disabled>Send</button>
-    <select id="mode" class="form-select w-auto">
-      <option value="chat">Chat</option>
-      <option value="write">Quốc Ngữ → Nôm</option>
-      <option value="read">Nôm → Quốc Ngữ</option>
-    </select>
-    <label class="form-check mb-0"><input id="mine" type="checkbox" class="form-check-input"> <span class="form-check-label small">My message in Nôm too</span></label>
-    <span class="small text-secondary">Every message stands alone.</span>
+  <fieldset aria-label="Chế độ">
+    <label><input type="radio" name="mode" value="chat" checked>Trò chuyện</label>
+    <label><input type="radio" name="mode" value="write">Viết Nôm</label>
+    <label><input type="radio" name="mode" value="read">Đọc Nôm</label>
+  </fieldset>
+  <div class="row">
+    <textarea id="q" rows="1" aria-label="Tin nhắn" enterkeyhint="send"></textarea>
+    <button id="send" class="seal" aria-label="Gửi"><svg class="go" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><svg class="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
   </div>
 </form>
+<dialog id="set" aria-label="Cài đặt">
+  <form method="dialog">
+    <label>Máy chủ<input id="url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label>
+    <label>Chữ mới<textarea id="words" rows="4" placeholder="nghe (nghe nhạc) = 𦖑"></textarea></label>
+    <label class="check"><input id="mine" type="checkbox">Hiện tin nhắn của tôi bằng chữ Nôm</label>
+    <button>Xong</button>
+  </form>
+</dialog>
 <script type="module">
 const $ = id => document.getElementById(id);
-// The address of the server (OpenAI interface, no key) is not written here: typed in (or #e=<url>) and remembered in this browser.
-const hash = new URLSearchParams(location.hash.slice(1)).get('e');
-try { $('url').value = hash || localStorage.getItem('nom-server') || ''; } catch (e) { $('url').value = hash || ''; }
-if (hash) history.replaceState(null, '', location.pathname);
 const SYSTEM = 'Trả lời bằng tiếng Việt, viết các từ đã học bằng chữ Nôm.';
 const PREFIX = { write: 'Chép lại câu sau bằng chữ Nôm:\n', read: 'Đọc câu sau sang chữ Quốc ngữ:\n' };
 const WORDS = 'Dùng thêm các chữ sau khi đúng nghĩa:\n';
-let base = '', model = '';
-try { $('mine').checked = localStorage.getItem('nom-mine') === '1'; } catch (e) {}
-try { $('words').value = localStorage.getItem('nom-words') || ''; } catch (e) {}
-$('words').onchange = () => { try { localStorage.setItem('nom-words', $('words').value); } catch (e) {} };
-$('mine').onchange = () => { try { localStorage.setItem('nom-mine', $('mine').checked ? '1' : '0'); } catch (e) {} };
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// The address of the server (OpenAI interface, no key) is not written here: typed in (or #e=<url>) and remembered in this browser.
+const hash = new URLSearchParams(location.hash.slice(1)).get('e');
+if (hash) { store.set('nom-server', hash); history.replaceState(null, '', location.pathname); }
+$('url').value = store.get('nom-server'); $('words').value = store.get('nom-words'); $('mine').checked = store.get('nom-mine') === '1';
+
+// the server sleeps after a pause: asked again until it answers; one connection for all who wait
+let link = null;
+const clean = () => $('url').value.trim().replace(/\/+$/, '').replace(/\/v1$/, '');
+function connect() {
+  const base = clean();
+  if (link && link.base === base) return link.ready;
+  const me = link = { base };
+  const start = Date.now(), seconds = () => Math.round((Date.now() - start) / 1000);
+  const state = t => { if (link === me) $('state').textContent = t; };
+  const clock = setInterval(() => { if (seconds() > 1) state(`Đang đánh thức… ${seconds()} s`); }, 1000);
+  me.ready = (async () => {
+    try {
+      while (seconds() < 600 && link === me) {
+        try { const r = await fetch(base + '/v1/models'); if (r.ok) return { base, model: (await r.json()).data[0].id }; } catch (e) {}
+        await new Promise(r => setTimeout(r, 4000));
+      }
+      if (link === me) link = null;
+      throw new Error('Máy chủ không trả lời.');
+    } finally { clearInterval(clock); state(''); if (!link) $('state').textContent = 'Mất kết nối'; }
+  })();
+  me.ready.catch(() => {});
+  return me.ready;
+}
 
 // one answer of the model, shown in el while it is written
-async function run(messages, el, chat) {
+async function run(messages, el, chat, signal) {
+  el.classList.add('wait');
+  const { base, model } = await Promise.race([connect(), new Promise((_, no) => signal.addEventListener('abort', () => no(new DOMException('', 'AbortError'))))]);
   const res = await fetch(base + '/v1/chat/completions', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
     body: JSON.stringify({ model, messages, stream: true, temperature: 0, max_tokens: chat ? 300 : 600, chat_template_kwargs: { enable_thinking: false } })
-  });
-  if (!res.ok) throw new Error(res.status + ' ' + (await res.text()).slice(0, 200));
+  }).catch(e => { if (e.name !== 'AbortError') link = null; throw e; });
+  if (!res.ok) { link = null; throw new Error(`Lỗi ${res.status}`); }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let text = '', rest = '';
   for (;;) {
@@ -75,68 +184,66 @@ async function run(messages, el, chat) {
     for (const line of lines) {
       if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
       const part = JSON.parse(line.slice(5));
-      if (part.error) throw new Error(part.error.message || 'server error');
+      if (part.error) throw new Error('Lỗi máy chủ');
       text += part.choices?.[0]?.delta?.content || '';
     }
-    show(el, text);
+    if (text) { el.classList.remove('wait'); keepDown(() => show(el, text)); }
   }
 }
 const words = () => $('words').value.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
 const task = (mode, q) => [{ role: 'system', content: SYSTEM + (words() ? '\n' + WORDS + words() : '') }, { role: 'user', content: PREFIX[mode] + q }];
 const talk = q => [...(words() ? [{ role: 'system', content: WORDS + words() }] : []), { role: 'user', content: q }];
 
-// {reading:character} -> the character with its reading above
+// {reading:character} -> the character with its reading above; a pair that is still being written is held back
 function show(el, text) {
   el.textContent = '';
-  text.split(/(\{[^{}:]+:[^{}]+\})/).forEach(part => {
+  let nom = false;
+  text.replace(/\{[^{}]*$/, '').split(/(\{[^{}:]+:[^{}]+\})/).forEach(part => {
     const m = part.match(/^\{([^{}:]+):([^{}]+)\}$/);
     if (!m) { el.append(part); return; }
     const r = document.createElement('ruby'), b = document.createElement('rb'), t = document.createElement('rt');
-    b.textContent = m[2]; t.textContent = m[1]; r.append(b, t); el.append(r);
+    b.textContent = m[2]; t.textContent = m[1]; r.append(b, t); el.append(r); nom = true;
   });
+  el.classList.toggle('nom', nom);
 }
-function bubble(cls) { const d = document.createElement('div'); d.className = 'msg border rounded p-2 mb-2 ' + cls; $('log').append(d); return d; }
+const log = $('log');
+function keepDown(f) { const at = log.scrollHeight - log.scrollTop - log.clientHeight < 90; f(); if (at) log.scrollTop = log.scrollHeight; }
+function bubble(cls) { const d = document.createElement('div'); d.className = 'msg ' + cls; log.append(d); return d; }
 
-// the server sleeps after a pause: asked again until it answers
-$('load').onclick = async () => {
-  const url = $('url').value.trim().replace(/\/+$/, '').replace(/\/v1$/, '');
-  if (!url) return;
-  $('load').disabled = true; $('send').disabled = true;
-  const start = Date.now(), seconds = () => Math.round((Date.now() - start) / 1000);
-  const clock = setInterval(() => { $('status').textContent = `Waking the server … ${seconds()} s`; }, 1000);
-  let error = '';
-  model = '';
-  while (!model && seconds() < 600) {
-    try {
-      const res = await fetch(url + '/v1/models');
-      if (res.ok) model = (await res.json()).data[0].id;
-      else error = 'status ' + res.status;
-    } catch (e) { error = e.message; }
-    if (!model) await new Promise(r => setTimeout(r, 4000));
-  }
-  clearInterval(clock);
-  $('load').disabled = false;
-  if (!model) { $('status').textContent = 'The server does not answer: ' + error; return; }
-  base = url; $('send').disabled = false;
-  $('status').textContent = 'Ready: ' + model;
-  try { localStorage.setItem('nom-server', url); } catch (e) {}
-};
-if ($('url').value) $('load').click();
-
+let busy = null;
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const q = $('q').value.trim(), mode = $('mode').value;
-  if (!q || !model) return;
-  $('send').disabled = true; $('q').value = '';
-  const me = bubble('me'); show(me, q);
-  const out = bubble('');
+  if (busy) { busy.abort(); return; }
+  const q = $('q').value.trim(), mode = document.querySelector('[name=mode]:checked').value;
+  if (!q) return;
+  if (!clean()) { $('set').showModal(); $('url').focus(); return; }
+  $('start')?.remove();
+  busy = new AbortController(); document.body.classList.add('busy'); $('send').setAttribute('aria-label', 'Dừng');
+  $('q').value = ''; grow();
+  const me = bubble('me'), out = bubble('it'); show(me, q); out.classList.add('wait');
+  log.scrollTop = log.scrollHeight;
   try {
-    if (mode === 'chat' && $('mine').checked) await run(task('write', q), me, false);   // the model itself still gets q as typed
-    await run(mode === 'chat' ? talk(q) : task(mode, q), out, mode === 'chat');
-  } catch (err) { out.textContent = 'Error: ' + err.message; }
-  $('send').disabled = false;
+    if (mode === 'chat' && $('mine').checked) { await run(task('write', q), me, false, busy.signal); }   // the model itself still gets q as typed
+    await run(mode === 'chat' ? talk(q) : task(mode, q), out, mode === 'chat', busy.signal);
+  } catch (err) {
+    if (!me.textContent) show(me, q);
+    if (err.name !== 'AbortError') { const b = bubble('bad'); b.textContent = err instanceof TypeError ? 'Mất kết nối.' : err.message; log.scrollTop = log.scrollHeight; }
+  }
+  me.classList.remove('wait'); out.classList.remove('wait'); if (!out.textContent) out.remove();
+  busy = null; document.body.classList.remove('busy'); $('send').setAttribute('aria-label', 'Gửi');
 };
-$('q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); } };
+function grow() { const q = $('q'); q.style.height = ''; if (q.value) q.style.height = Math.min(q.scrollHeight + 2, 144) + 'px'; }
+$('q').oninput = grow;
+$('q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) $('form').requestSubmit(); } };
+$('start').onclick = e => { if (e.target.tagName === 'BUTTON') { $('q').value = e.target.textContent; $('form').requestSubmit(); } };
+
+$('open').onclick = () => $('set').showModal();
+$('set').onclick = e => { if (e.target === $('set')) $('set').close(); };
+$('set').onclose = () => {
+  store.set('nom-server', clean()); store.set('nom-words', $('words').value); store.set('nom-mine', $('mine').checked ? '1' : '0');
+  if (clean()) connect();
+};
+if (clean()) connect();
 </script>
 </body>
 </html>
